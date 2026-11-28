@@ -2119,4 +2119,21 @@ describe("Agent Bonsai collision chip", () => {
 		expect(render(controller.snapshot(), 120).join("\n")).not.toContain("write-clash");
 		controller.dispose();
 	});
+
+	it("reads tree connector glyphs from v19 theme.symbols.symbol", () => {
+		const snapshot = buildAgentBonsai([bonsaiRef("Main"), bonsaiRef("East")], {});
+		const rows = renderAgentBonsaiRows(snapshot, 120, {
+			theme: {
+				fg: (_color, text) => text,
+				symbols: {
+					symbol: key => (key === "tree.last" ? "L-" : key === "tree.vertical" ? "|" : "+-"),
+				},
+			},
+			glyphPreset: "unicode",
+			now: 100,
+			flashTier: "off",
+			hyperlinks: false,
+		});
+		expect(rows.some(row => row.startsWith("L- "))).toBe(true);
+	});
 });

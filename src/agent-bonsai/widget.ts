@@ -1,4 +1,3 @@
-import { Ellipsis, truncateToWidth, visibleWidth } from "@oh-my-pi/pi-tui";
 import {
 	activityPulsePhase,
 	type FlashTier,
@@ -9,6 +8,7 @@ import {
 } from "../animations-box/status-line";
 import type { GlyphKey } from "../glyph-presets";
 import { resolveGlyph } from "../glyph-presets";
+import { Ellipsis, truncateToWidth, visibleWidth } from "../host/runtime";
 import type { SymbolPreset, Theme, ThemeColor } from "../host/types";
 import { hyperlinksSupported, osc8Hyperlink } from "./hyperlinks";
 import {
@@ -20,7 +20,11 @@ import {
 	MAX_BONSAI_DETAIL_ROWS,
 } from "./state";
 
-export type AgentBonsaiTheme = Pick<Theme, "fg"> & Partial<Pick<Theme, "bold" | "symbol">>;
+export type AgentBonsaiTheme = Pick<Theme, "fg"> &
+	Partial<Pick<Theme, "bold">> & {
+		readonly symbol?: (key: string) => string;
+		readonly symbols?: { readonly symbol?: (key: string) => string };
+	};
 
 const STATUS_GLYPHS: Readonly<Record<AgentBonsaiStatus, GlyphKey>> = {
 	pending: "box.dot.idle",
@@ -247,13 +251,14 @@ function renderStatus(node: AgentBonsaiNode, ctx: AgentBonsaiRenderContext): str
 
 function connectorPrefix(node: AgentBonsaiNode, theme: AgentBonsaiTheme): string {
 	if (node.depth === 0) return "";
-	const branch = theme.symbol?.(node.isLast ? "tree.last" : "tree.branch") ?? (node.isLast ? "└─" : "├─");
+	const branchKey = node.isLast ? "tree.last" : "tree.branch";
+	const branch = theme.symbols?.symbol?.(branchKey) || theme.symbol?.(branchKey) || (node.isLast ? "└─" : "├─");
 	const unitWidth = visibleWidth(branch) + 1;
 	let prefix = "";
 	for (const ancestorLast of node.ancestorsLast) {
 		if (ancestorLast) prefix += " ".repeat(unitWidth);
 		else {
-			const vertical = theme.symbol?.("tree.vertical") ?? "│";
+			const vertical = theme.symbols?.symbol?.("tree.vertical") || theme.symbol?.("tree.vertical") || "│";
 			prefix += vertical + " ".repeat(Math.max(0, unitWidth - visibleWidth(vertical)));
 		}
 	}

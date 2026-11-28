@@ -27,6 +27,7 @@ import { MAX_BONSAI_ROWS } from "../src/agent-bonsai/state";
 import { BOX_WIDGET_KEY } from "../src/animations-box/controller";
 import { BOX_DEFAULTS, BOX_SETTING_KEYS } from "../src/animations-box/settings";
 import { animationsEnvKey } from "../src/appearance";
+import { readSymbolPreset } from "../src/host/runtime";
 import {
 	ANIMATIONS,
 	createAnimationsPlugin,
@@ -1302,5 +1303,14 @@ describe("event fan-out", () => {
 			"controller.onTurnEnd",
 			"controller.onAgentEnd",
 		]);
+	});
+});
+
+describe("readSymbolPreset host compatibility", () => {
+	it("prefers v19 theme.symbols.preset, falls back to getSymbolPreset(), and defaults to unicode", () => {
+		expect(readSymbolPreset({ symbols: { preset: "ascii" } })).toBe("ascii");
+		expect(readSymbolPreset({ symbols: { preset: "nerd" }, getSymbolPreset: () => "ascii" })).toBe("nerd");
+		expect(readSymbolPreset({ getSymbolPreset: () => "ascii" })).toBe("ascii");
+		expect(readSymbolPreset({})).toBe("unicode");
 	});
 });

@@ -1,9 +1,20 @@
-import type { Component, TUI } from "@oh-my-pi/pi-tui";
 import type { AnimationHost } from "./animation-host";
 import type { MotionPolicy } from "./motion-policy";
 
-/** The slice of `TUI` an {@link AnimatedWidget} needs: scoped repaint only. */
-export type AnimatedWidgetHost = Pick<TUI, "requestComponentRender">;
+/** Structural component contract satisfied by both v18 `Component` and v19 `ExtensionRows`. */
+export interface WidgetComponent {
+	render(width: number): readonly string[];
+	dispose?(): void;
+}
+
+/**
+ * The slice of host UI an {@link AnimatedWidget} needs: scoped repaint (`requestComponentRender`
+ * on v18 `TUI`) or whole-widget repaint (`requestRender` on v19 `ExtensionUiHost`).
+ */
+export interface AnimatedWidgetHost {
+	requestComponentRender?(component: WidgetComponent): void;
+	requestRender?(): void;
+}
 
 export interface AnimatedWidgetOptions {
 	/**
@@ -51,7 +62,7 @@ function rowsEqual(a: readonly string[], b: readonly string[]): boolean {
  * Subclasses implement {@link renderFrame} to produce rows from their state and
  * the current phase (`this.elapsedMs`).
  */
-export abstract class AnimatedWidget implements Component {
+export abstract class AnimatedWidget implements WidgetComponent {
 	#tui: AnimatedWidgetHost;
 	#host: AnimationHost;
 	#policy: MotionPolicy;
@@ -146,7 +157,7 @@ export abstract class AnimatedWidget implements Component {
 	requestRender(): void {
 		if (this.#disposed) return;
 		this.markDirty();
-		this.#tui.requestComponentRender(this);
+		this.#requestRepaint();
 	}
 
 	/** Lifecycle teardown: unsubscribe from the frame clock AND the policy. Idempotent. */
@@ -157,6 +168,14 @@ export abstract class AnimatedWidget implements Component {
 		this.#unsubscribe = undefined;
 		this.#unsubscribePolicy?.();
 		this.#unsubscribePolicy = undefined;
+	}
+
+	#requestRepaint(): void {
+		if (typeof this.#tui.requestComponentRender === "function") {
+			this.#tui.requestComponentRender(this);
+			return;
+		}
+		this.#tui.requestRender?.();
 	}
 
 	#subscribeToHost(): void {
@@ -181,7 +200,7 @@ export abstract class AnimatedWidget implements Component {
 			this.#unsubscribe = undefined;
 		}
 		this.markDirty();
-		this.#tui.requestComponentRender(this);
+		this.#requestRepaint();
 	}
 
 	#handleFrame(elapsedMs: number): void {
@@ -192,7 +211,7 @@ export abstract class AnimatedWidget implements Component {
 			const width = this.#lastWidth;
 			if (width === undefined) {
 				// Not laid out yet: request an initial paint; render() will produce rows.
-				this.#tui.requestComponentRender(this);
+				this.#requestRepaint();
 				return;
 			}
 			const next = this.renderFrame(width);
@@ -201,7 +220,7 @@ export abstract class AnimatedWidget implements Component {
 		} catch (error) {
 			this.#fail(error);
 		}
-		this.#tui.requestComponentRender(this);
+		this.#requestRepaint();
 	}
 
 	/**

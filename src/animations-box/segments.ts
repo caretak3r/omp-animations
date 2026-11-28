@@ -30,7 +30,7 @@ import {
 import { CACHE_METER_COLORS, type CacheMeterColors, type CacheMeterState, formatCost } from "../cache-meter";
 import { ageText } from "../duration";
 import { getContextUsageLevel, getContextUsageThemeColor } from "../host/runtime";
-import type { ContextUsageLevel, SymbolPreset, Theme } from "../host/types";
+import type { ContextUsageLevel, SymbolPreset, Theme, ThemeColor } from "../host/types";
 import { renderProgressBar } from "../progress-bar";
 import {
 	classifyStatus,
@@ -46,7 +46,11 @@ import { BOX_SEGMENT_IDS, type BoxSegmentId } from "./settings";
 import type { PhraseSpan, SegmentLine, StatusDot } from "./status-line";
 
 /** The slice of {@link Theme} every segment builder needs — foreground coloring, plus color hex for gradients and bold for flash emphasis where available. */
-export type BoxTheme = Pick<Theme, "fg"> & Partial<Pick<Theme, "getColorHex" | "bold">>;
+export type BoxTheme = Pick<Theme, "fg"> &
+	Partial<Pick<Theme, "bold">> & {
+		readonly hex?: (color: ThemeColor) => string;
+		readonly getColorHex?: (color: ThemeColor) => string;
+	};
 
 /** What one segment contributes this frame, in both box detail levels. */
 export interface SegmentSample {

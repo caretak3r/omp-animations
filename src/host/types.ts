@@ -11,6 +11,7 @@ export type {
 	ExtensionCommandContext,
 	ExtensionContext,
 	ExtensionFactory,
+	ExtensionTheme as Theme,
 	ExtensionWidgetContent,
 	ExtensionWidgetOptions,
 	WidgetPlacement,
@@ -30,6 +31,7 @@ export type {
 	GrepToolResultEvent,
 	MessageEndEvent,
 	MessageStartEvent,
+	MessageUpdateEvent,
 	ReadToolResultEvent,
 	RetryFallbackAppliedEvent,
 	RetryFallbackSucceededEvent,
@@ -48,5 +50,7 @@ export type {
 export type { GoalUpdatedEvent } from "@oh-my-pi/pi-coding-agent/extensibility/shared-events";
 export type { AsyncJobSnapshot } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
 export type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-export type { ContextUsageLevel } from "@oh-my-pi/pi-tui/chrome/context-thresholds";
-export type { SymbolPreset, Theme, ThemeColor } from "@oh-my-pi/pi-tui/theme/theme";
+export type { ForegroundKey as ThemeColor, SymbolPreset } from "@oh-my-pi/pi-tui/theme/index";
+
+/** Context window fill severity bands matching `packages/coding-agent/src/ui/status/format.ts`. */
+export type ContextUsageLevel = "normal" | "warning" | "purple" | "error";

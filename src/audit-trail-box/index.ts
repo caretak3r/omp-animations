@@ -16,6 +16,7 @@
 import { isAbsolute, resolve } from "node:path";
 import type { ExtensionContext, ExtensionFactory } from "@oh-my-pi/pi-coding-agent";
 import type { AccentColor } from "../appearance";
+import { readSymbolPreset } from "../host/runtime";
 import type {
 	BashToolResultEvent,
 	EditToolResultEvent,
@@ -300,7 +301,7 @@ export function createAuditTrailBoxExtension(options: AuditTrailBoxExtensionOpti
 				const theme = ctx.ui.theme;
 				const panel = renderAuditPanel(state.snapshot(), theme, {
 					colors: auditColors(options.accentColor),
-					preset: theme.getSymbolPreset(),
+					preset: readSymbolPreset(theme),
 				});
 				ctx.ui.notify(panel.join("\n"), "info");
 			},

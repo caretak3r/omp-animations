@@ -3,7 +3,7 @@
  * Tests only the numeric formatting functions directly.
  */
 import { describe, expect, it } from "bun:test";
-import { visibleWidth } from "@oh-my-pi/pi-tui";
+import { visibleWidth } from "../src/host/runtime";
 
 // Test the padding logic directly by checking string widths
 describe("Tabular digit padding — numeric format verification (oh-my-pi-jj7.9)", () => {

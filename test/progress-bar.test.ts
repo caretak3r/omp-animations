@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { ProgressBarTheme } from "../src/progress-bar";
+import type { HexProgressBarTheme, ProgressBarTheme } from "../src/progress-bar";
 import { gradientColorAt, PROGRESS_BAR_CELLS, progressBarFilledCells, renderProgressBar } from "../src/progress-bar";
 
 const idTheme: ProgressBarTheme = {
@@ -144,7 +144,7 @@ describe("renderProgressBar — ascii preset byte-identical (whole-cell round-ne
 });
 
 it("maps threshold gradients through warning without reversing risk direction", () => {
-	const theme: Required<ProgressBarTheme> = {
+	const theme: HexProgressBarTheme = {
 		fg: (_color, text) => text,
 		getColorHex: color => {
 			switch (color) {
@@ -166,4 +166,12 @@ it("maps threshold gradients through warning without reversing risk direction", 
 	expect(gradientColorAt(0, "down-good", theme)).toBe("#00ff00");
 	expect(gradientColorAt(0.5, "down-good", theme)).toBe("#ffff00");
 	expect(gradientColorAt(1, "down-good", theme)).toBe("#ff0000");
+
+	const v19Theme: HexProgressBarTheme = {
+		fg: (_color, text) => text,
+		hex: color => (color === "error" ? "#ff0000" : color === "warning" ? "#ffff00" : "#00ff00"),
+	};
+	expect(gradientColorAt(0, "up-good", v19Theme)).toBe("#ff0000");
+	expect(gradientColorAt(0.5, "up-good", v19Theme)).toBe("#ffff00");
+	expect(gradientColorAt(1, "up-good", v19Theme)).toBe("#00ff00");
 });

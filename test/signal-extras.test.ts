@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import type { AsyncJobSnapshot } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { visibleWidth } from "@oh-my-pi/pi-tui";
 import { type ActivityRosterSnapshot, ActivityTelemetryBus } from "../src/activity-roster";
 import { renderStatusLine } from "../src/animations-box/status-line";
 import { TemporalEvidenceStore } from "../src/animations-box/temporal-evidence";
+import { visibleWidth } from "../src/host/runtime";
 import {
 	buildDarkroomTitle,
 	buildSignalExtraSegments,

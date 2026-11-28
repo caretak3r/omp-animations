@@ -22,7 +22,6 @@ import type {
 	ToolCallEvent,
 	ToolResultEvent,
 } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { visibleWidth } from "@oh-my-pi/pi-tui";
 import { ContextGaugeState } from "../src/animations-box/context-gauge";
 import { type AnimationsBoxContext, AnimationsBoxController } from "../src/animations-box/controller";
 import {
@@ -50,6 +49,7 @@ import {
 import { AnimationsBoxWidget, BOX_BORDER_COLS, BOX_BORDER_ROWS } from "../src/animations-box/widget";
 import { AuditLedgerState, POISON_STREAK_TICKS } from "../src/audit-trail-box";
 import { CacheMeterState } from "../src/cache-meter";
+import { visibleWidth } from "../src/host/runtime";
 import { AnimationHost, composeSegments, type FrameScheduler, MotionPolicy, segment } from "../src/kit";
 import { buildLiveFilesSegment, LiveFilesState } from "../src/live-files";
 import { RateLimitTidepoolState } from "../src/rate-limit-tidepool";

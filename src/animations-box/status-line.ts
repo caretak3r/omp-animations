@@ -17,10 +17,10 @@
  * `notable`/`alert` tone (and `dim` — idle dashes, n/a prose) never flash.
  */
 
-import { truncateToWidth, visibleWidth } from "@oh-my-pi/pi-tui";
 import { type GlyphKey, resolveGlyph } from "../glyph-presets";
+import { truncateToWidth, visibleWidth } from "../host/runtime";
 import type { SymbolPreset, ThemeColor } from "../host/types";
-import { type GradientDirection, gradientColorAt, type ProgressBarTheme, parseHex } from "../progress-bar";
+import { type GradientDirection, gradientColorAt, type HexProgressBarTheme, parseHex } from "../progress-bar";
 import { dashedUnderline } from "../styled-underline";
 import type { RenderTier } from "../terminal-capabilities";
 import type { BoxTheme } from "./segments";
@@ -211,8 +211,8 @@ function renderDot(line: SegmentLine, ctx: StatusLineContext, activity: Activity
  */
 function gradientText(text: string, ratio: number, direction: GradientDirection, ctx: StatusLineContext): string {
 	const clamped = ratio <= 0 ? 0 : ratio >= 1 ? 1 : ratio;
-	if (ctx.colorMode === "truecolor" && ctx.theme.getColorHex !== undefined) {
-		const hex = gradientColorAt(clamped, direction, ctx.theme as Required<ProgressBarTheme>);
+	if (ctx.colorMode === "truecolor" && (ctx.theme.hex !== undefined || ctx.theme.getColorHex !== undefined)) {
+		const hex = gradientColorAt(clamped, direction, ctx.theme as HexProgressBarTheme);
 		return `\x1b[38;2;${parseHex(hex).join(";")}m${text}\x1b[39m`;
 	}
 	const goodness = direction === "up-good" ? clamped : 1 - clamped;

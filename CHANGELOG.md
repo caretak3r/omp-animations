@@ -4,6 +4,20 @@ All notable changes to `@oh-my-pi/animations` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Extension load failure on host v19 (`Cannot find package '@oh-my-pi/pi-utils'`):
+  `@oh-my-pi/pi-tui/chrome/context-thresholds` and `@oh-my-pi/pi-tui/tools/read`
+  were removed or relocated in host v19, and `@oh-my-pi/pi-tui` dropped the
+  legacy width/truncation/capability exports (`visibleWidth`, `truncateToWidth`,
+  `sliceWithWidth`, `replaceTabs`, `Ellipsis`, `TERMINAL`, `Component`, `TUI`),
+  `tui.requestComponentRender`, `theme.getSymbolPreset()`, `theme.getColorHex()`,
+  and `theme.symbol()`. Updated `src/host/runtime.ts`, `src/host/types.ts`, and
+  their consumers to target v19's locations and interfaces (`tools/details/read`,
+  `utils/text-width`, `pi-tui/text/width`, `pi-tui/driver/session`,
+  `@oh-my-pi/pi-natives`, `requestRender()`, `theme.symbols.preset`,
+  `theme.hex()`, and `theme.symbols.symbol()`), and bumped dependencies to the
+  v19 line (`19.2.1`).
+
 ### Changed
 - Agent Bonsai's model chip now sweeps a brighter head side to side across
   its own text while an agent's status is `running`, then settles to the

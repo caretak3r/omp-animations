@@ -1,10 +1,5 @@
 import { describe, expect, it } from "bun:test";
 import type { ContextUsage } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import {
-	type ContextUsageLevel,
-	getContextUsageLevel,
-	getContextUsageThemeColor,
-} from "@oh-my-pi/pi-tui/chrome/context-thresholds";
 import { formatNumber } from "@oh-my-pi/pi-utils";
 import {
 	BURN_MIN_TURNS,
@@ -21,6 +16,8 @@ import {
 	resolveAnimationsBoxConfigFromSources,
 } from "../src/animations-box/settings";
 import type { PhraseSpan, StatusDot } from "../src/animations-box/status-line";
+import { getContextUsageLevel, getContextUsageThemeColor } from "../src/host/runtime";
+import type { ContextUsageLevel } from "../src/host/types";
 import { renderProgressBar } from "../src/progress-bar";
 
 // Identity theme so bar assertions see plain glyphs instead of ANSI escapes.

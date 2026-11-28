@@ -715,4 +715,22 @@ describe("AnimatedWidget live tier changes", () => {
 		widget.dispose();
 		expect(policy.listenerCount).toBe(1);
 	});
+
+	it("repaints via requestRender when requestComponentRender is absent (v19 host)", () => {
+		const scheduler = new FakeScheduler();
+		const host = new AnimationHost({ policy: fullPolicy(), scheduler });
+		let repaints = 0;
+		const v19Host: AnimatedWidgetHost = {
+			requestRender() {
+				repaints++;
+			},
+		};
+		const widget = new ClockWidget({ tui: v19Host, host, policy: fullPolicy() });
+		widget.render(80);
+		scheduler.advance(TIER_CADENCE_MS.full * 2 + 1);
+		expect(repaints).toBe(2);
+		widget.requestRender();
+		expect(repaints).toBe(3);
+		widget.dispose();
+	});
 });

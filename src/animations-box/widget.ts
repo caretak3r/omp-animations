@@ -30,7 +30,6 @@
  * same three-token palette, still bounded by the existing falloff.
  */
 
-import { sliceWithWidth, truncateToWidth, visibleWidth } from "@oh-my-pi/pi-tui";
 import type { AgentBonsaiSnapshot } from "../agent-bonsai";
 import { hyperlinksSupported, renderAgentBonsaiRows, sharedBonsaiModel } from "../agent-bonsai";
 import type { AccentColor } from "../appearance";
@@ -42,6 +41,7 @@ import {
 	breathingBorderColors,
 	brightnessToken,
 } from "../breathing-border";
+import { sliceWithWidth, truncateToWidth, visibleWidth } from "../host/runtime";
 import type { SymbolPreset, ThemeColor } from "../host/types";
 import type { AnimatedWidgetOptions, AnimationHost, FrameScheduler, MotionPolicy } from "../kit";
 import { AnimatedWidget, composeSegments, segment as toKitSegment } from "../kit";

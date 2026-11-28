@@ -3,7 +3,7 @@
 // primitives the rest of this package already depends on (`@oh-my-pi/pi-tui`'s
 // `visibleWidth`/`truncateToWidth`, which additionally strip ANSI/OSC escapes —
 // something the prototype's plain `unicodedata`-based `dw()` never had to do).
-import { visibleWidth } from "@oh-my-pi/pi-tui";
+import { visibleWidth } from "../host/runtime";
 
 /**
  * One composable unit of the live box: an id, a priority (lower number = kept

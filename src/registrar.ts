@@ -38,6 +38,7 @@ import {
 import { type AccentColor, type AnimationAppearance, resolveAnimationAppearance } from "./appearance";
 import { AuditLedgerState, createAuditTrailBoxExtension } from "./audit-trail-box";
 import { cacheMeterColors, renderCacheMeterPanel } from "./cache-meter";
+import { readSymbolPreset } from "./host/runtime";
 import type {
 	ExtensionCommandContext,
 	ExtensionContext,
@@ -279,7 +280,7 @@ function registerCacheCommand(
 			if (!ctx.hasUI) return;
 			const panel = renderCacheMeterPanel(controller.cacheMeter.snapshot(), ctx.ui.theme, {
 				colors: cacheMeterColors(accentColor),
-				preset: ctx.ui.theme.getSymbolPreset(),
+				preset: readSymbolPreset(ctx.ui.theme),
 			});
 			ctx.ui.notify(panel.join("\n"), "info");
 		},
@@ -340,7 +341,7 @@ function readSessionTopology(ctx: ExtensionContext): PhylogenySignal {
 
 /** Adapt the host's `ExtensionContext` to the box controller's own narrower context. */
 function toAnimationsBoxContext(ctx: ExtensionContext): AnimationsBoxContext {
-	const glyphPreset = ctx.hasUI ? ctx.ui.theme.getSymbolPreset() : "unicode";
+	const glyphPreset = ctx.hasUI ? readSymbolPreset(ctx.ui.theme) : "unicode";
 	const setWidget: AnimationsBoxContext["setWidget"] = ctx.hasUI
 		? (key, content, widgetOptions) => ctx.ui.setWidget(key, content, widgetOptions)
 		: () => undefined;

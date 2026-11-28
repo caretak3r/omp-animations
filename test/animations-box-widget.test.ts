@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import { visibleWidth } from "@oh-my-pi/pi-tui";
 import type { AgentBonsaiCaches, AgentBonsaiRef, AgentBonsaiSnapshot } from "../src/agent-bonsai";
 import { buildAgentBonsai, MAX_BONSAI_ROWS } from "../src/agent-bonsai";
 import { type AnimationsBoxContext, AnimationsBoxController } from "../src/animations-box/controller";
@@ -13,6 +12,7 @@ import {
 } from "../src/animations-box/widget";
 import type { AccentColor } from "../src/appearance";
 import { BREATHING_BORDER_COLORS, EXHALE_DURATION_MS } from "../src/breathing-border";
+import { visibleWidth } from "../src/host/runtime";
 import { AnimationHost, type FrameScheduler, MotionPolicy } from "../src/kit";
 
 // Identity theme so most assertions see plain text instead of ANSI escapes.

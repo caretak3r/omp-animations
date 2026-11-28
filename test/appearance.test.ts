@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/theme";
 import {
 	ACCENT_SETTING_VALUES,
 	accentColorKey,
@@ -15,6 +14,7 @@ import { AUDIT_TRAIL_BOX_COLORS, renderAuditMeterRow } from "../src/audit-trail-
 import { AuditLedgerState } from "../src/audit-trail-box/state";
 import { CACHE_METER_COLORS, renderCacheMeterRow } from "../src/cache-meter/render";
 import { CacheMeterState } from "../src/cache-meter/state";
+import type { Theme } from "../src/host/types";
 import { renderTidepoolRow, TIDEPOOL_COLORS } from "../src/rate-limit-tidepool/render";
 import { ANIMATIONS, resolveAnimationsConfig } from "../src/registrar";
 

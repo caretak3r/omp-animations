@@ -14,10 +14,18 @@
 
 import type { GlyphKey } from "./glyph-presets";
 import { resolveGlyph } from "./glyph-presets";
+import { readThemeHex } from "./host/runtime";
 import type { SymbolPreset, Theme, ThemeColor } from "./host/types";
 
 /** Foreground coloring for bars, with optional hex colors for threshold interpolation. */
-export type ProgressBarTheme = Pick<Theme, "fg"> & Partial<Pick<Theme, "getColorHex">>;
+export type ProgressBarTheme = Pick<Theme, "fg"> & {
+	readonly hex?: (color: ThemeColor) => string;
+	readonly getColorHex?: (color: ThemeColor) => string;
+};
+
+/** A {@link ProgressBarTheme} with at least one hex color resolver (`hex` on v19, `getColorHex` on v18). */
+export type HexProgressBarTheme = Pick<Theme, "fg"> &
+	({ readonly hex: (color: ThemeColor) => string } | { readonly getColorHex: (color: ThemeColor) => string });
 
 /** Fixed cell count every bar renders at — same width regardless of caller, so rows stay column-aligned. */
 export const PROGRESS_BAR_CELLS = 10;
@@ -84,15 +92,11 @@ function interpolateRgb(
  * @param theme - Theme for color resolution
  * @returns Hex color string
  */
-export function gradientColorAt(
-	ratio: number,
-	direction: GradientDirection,
-	theme: Required<ProgressBarTheme>,
-): string {
+export function gradientColorAt(ratio: number, direction: GradientDirection, theme: HexProgressBarTheme): string {
 	// Resolve theme colors to hex
-	const errorHex = theme.getColorHex("error");
-	const warningHex = theme.getColorHex("warning");
-	const successHex = theme.getColorHex("success");
+	const errorHex = readThemeHex(theme, "error") ?? "#ff0000";
+	const warningHex = readThemeHex(theme, "warning") ?? "#ffff00";
+	const successHex = readThemeHex(theme, "success") ?? "#00ff00";
 
 	const errorRgb = parseHex(errorHex);
 	const warningRgb = parseHex(warningHex);

@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { replaceTabs } from "@oh-my-pi/pi-tui";
 import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { replaceTabs } from "../host/runtime";
 
 export type AgentBonsaiStatus = "pending" | "running" | "idle" | "completed" | "parked" | "aborted";
 export type AgentBonsaiKind = "main" | "sub" | "advisor";

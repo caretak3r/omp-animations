@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import type { ExtensionContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { visibleWidth } from "@oh-my-pi/pi-tui";
 import { BOX_WIDGET_KEY } from "../src/animations-box/controller";
 import { BOX_OPTIONAL_SEGMENT_IDS, BOX_REQUIRED_SEGMENT_IDS } from "../src/animations-box/settings";
+import { visibleWidth } from "../src/host/runtime";
 import { createAnimationsPlugin } from "../src/registrar";
 
 /**

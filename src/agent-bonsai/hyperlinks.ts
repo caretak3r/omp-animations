@@ -1,4 +1,4 @@
-import { TERMINAL } from "@oh-my-pi/pi-tui";
+import { terminalCapabilities } from "../host/runtime";
 
 /**
  * Plugin-local OSC 8 hyperlink emission.
@@ -24,14 +24,14 @@ export interface HyperlinkSupportOptions {
 	readonly env?: Record<string, string | undefined>;
 	/** Whether stdout is a TTY. Defaults to `process.stdout.isTTY`. */
 	readonly isTty?: boolean;
-	/** Terminal OSC 8 capability. Defaults to `TERMINAL.hyperlinks` from `@oh-my-pi/pi-tui`. */
+	/** Terminal OSC 8 capability. Defaults to `terminalCapabilities().hyperlinks` from `@oh-my-pi/pi-tui/driver/session`. */
 	readonly terminalHyperlinks?: boolean;
 }
 
 /**
  * Whether OSC 8 hyperlinks should be emitted, mirroring the host's `"auto"` policy: the documented
  * `PI_NO_HYPERLINKS` / `PI_FORCE_HYPERLINKS` overrides (opt-out wins), then `NO_COLOR`, then a TTY
- * requirement, then the detected terminal capability. `TERMINAL.hyperlinks` already folds in the
+ * requirement, then the detected terminal capability. `terminalCapabilities().hyperlinks` already folds in the
  * env overrides and the tmux >= 3.4 gate; they are re-checked here so an injected `env` behaves the
  * same as the process env.
  */
@@ -41,7 +41,7 @@ export function resolveHyperlinkSupport(options: HyperlinkSupportOptions = {}): 
 	if (env.PI_FORCE_HYPERLINKS === "1") return true;
 	if (env.NO_COLOR) return false;
 	if (!(options.isTty ?? process.stdout.isTTY === true)) return false;
-	return options.terminalHyperlinks ?? TERMINAL.hyperlinks;
+	return options.terminalHyperlinks ?? terminalCapabilities().hyperlinks;
 }
 
 let supported: boolean | undefined;

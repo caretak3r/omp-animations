@@ -4,14 +4,18 @@ import os from "node:os";
 import path from "node:path";
 import { normalizeToolName } from "@oh-my-pi/pi-coding-agent/tools/builtin-names";
 import { expandPath, resolveReadPath } from "@oh-my-pi/pi-coding-agent/tools/path-utils";
-import { getContextUsageLevel, getContextUsageThemeColor } from "@oh-my-pi/pi-tui/chrome/context-thresholds";
-import { splitInternalUrlSel, splitPathAndSel } from "@oh-my-pi/pi-tui/tools/read";
+import {
+	getContextUsageLevel,
+	getContextUsageThemeColor,
+	splitInternalUrlSel,
+	splitPathAndSel,
+} from "../src/host/runtime";
 import { installedHostVersion } from "./installed-host-harness";
 
 describe("host contract", () => {
-	test("installedHostVersion starts with 18.", () => {
+	test("installedHostVersion starts with 19.", () => {
 		const version = installedHostVersion();
-		expect(version.startsWith("18.")).toBe(true);
+		expect(version.startsWith("19.")).toBe(true);
 	});
 
 	test("normalizeToolName on known builtin aliases", () => {
@@ -41,11 +45,11 @@ describe("host contract", () => {
 	});
 
 	test("getContextUsageLevel at threshold boundaries", () => {
-		const thresholdsPath = path.join(process.cwd(), "node_modules/@oh-my-pi/pi-tui/src/chrome/context-thresholds.ts");
+		const thresholdsPath = path.join(process.cwd(), "node_modules/@oh-my-pi/pi-coding-agent/src/ui/status/format.ts");
 		const source = fs.readFileSync(thresholdsPath, "utf-8");
 
-		const warningMatch = source.match(/CONTEXT_WARNING_PERCENT_THRESHOLD\s*=\s*(\d+)/);
-		const purpleMatch = source.match(/CONTEXT_PURPLE_PERCENT_THRESHOLD\s*=\s*(\d+)/);
+		const warningMatch = source.match(/\{\s*level:\s*"warning",\s*percent:\s*(\d+)/);
+		const purpleMatch = source.match(/\{\s*level:\s*"purple",\s*percent:\s*(\d+)/);
 
 		expect(warningMatch).toBeTruthy();
 		expect(purpleMatch).toBeTruthy();
