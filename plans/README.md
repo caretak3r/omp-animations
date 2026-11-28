@@ -222,3 +222,53 @@ pre-existing and fine; never renumber.
 | 024 | DONE — `CORE_ROWS` registry + `wireEventFanout` order test (lane 1302/0; integrated 1304/0/53 after restoring the `turn_end` subscription the lane dropped) |
 | 025 | DONE — Bonsai sibling dedupe, `jobs` age default-on, off-path spend (1241 pass / 0 fail in lane; 1272 integrated) |
 | 026 | DONE — A–B canonical agent key (live-proven with four siblings), D–E multi-writer collision guard on `files` row + Bonsai chip (2026-09-12) |
+
+---
+
+## Round 6 — animated throughput and localhost services
+
+The maintainer selected these plans on 2026-11-18.
+The source baseline is `907c99a`.
+Plan 027 is implemented on `main`.
+Its automated gate passed: `bun run fix && bun run check && bun test`, 1,329 pass / 0 fail across 54 files.
+Full, off and tool-lifecycle sandbox runs passed: 51, 98 and 16 captured frames respectively, with zero frame-lint violations. Plan 027 records the evidence paths.
+Plan 028 is not implemented. It stays planned behind its capability gate.
+
+| Plan | Scope | Priority | Effort | Risk | Status | Bead |
+|---|---|---|---|---|---|---|
+| [027](/Users/rohit/Documents/omp-animations/plans/027-animated-token-throughput.md) | Animated visible-stream throughput, explicit live estimate, final provider average | P2 | M | MED | DONE — verified, uncommitted | `omp-animations-djw` (closed) |
+| [028](/Users/rohit/Documents/omp-animations/plans/028-session-local-services.md) | Session-owned localhost services, with a required ownership and lifecycle capability gate | P2 | L, subject to the capability result | MED | PLANNED — capability-gated, discovery first | `omp-animations-08w` |
+
+### Current verification baseline
+
+Run commands from `/Users/rohit/Documents/omp-animations`.
+The read-only audit ran `bun run check && bun test`.
+Biome checked 139 files. The type check passed. All 1,297 tests passed across 53 files.
+
+The implementation gate remains `bun run fix && bun run check && bun test`.
+Each implementation also requires a fresh fake-HOME sandbox and live evidence.
+Use `/Users/rohit/Documents/omp-animations/scripts/sandbox-omp.sh`.
+Use `/tmp/omp-anim-sandbox/home` and `/tmp/omp-anim-sandbox/project`.
+Never use the real `omp-anim` session for test input.
+
+### Execution order and boundaries
+
+- Implement 027 first. Its documentation phase corrects the README placement and host-version contradictions.
+- The 028 capability investigation is independent. Its integration follows 027 because both change the controller, registrar, and optional rows.
+- Plan 007 removed duplicate token displays. The current request explicitly restores throughput as an animated signal inside the existing box.
+- Live throughput is an estimate of visible output. Provider usage supplies the final average, not an exact live counter.
+- A completed job awaiting result delivery is not a ready webserver. Keep these meanings separate.
+- Plan 028 must cover subagents and ordinary background launches, not only named daemons.
+- Unsupported detached or silent launches remain explicit capability gaps. Obtain a scope decision before any narrower implementation.
+- Do not change omp core, add a second widget, or scan unrelated machine services.
+
+### Findings considered and rejected
+
+- **Root-scope retention leak:** rejected. `/Users/rohit/Documents/omp-animations/src/activity-roster/bus.ts:881-889` removes the root and session bindings.
+- **No executable CI:** rejected. `/Users/rohit/Documents/omp-animations/.github/workflows/ci.yml:6-21` defines push and pull-request verification. Its stale comment does not establish remote run history.
+- **Direct `ctx.launchBroker` access:** rejected. The installed `ExtensionContext` has no such member.
+- **No broker observation route exists:** not established. The host exports a socket client, but it can create metadata and start a missing broker. Plan 028 must prove an acceptable route.
+- **Every port is an HTTP endpoint:** rejected. A port alone establishes neither protocol nor service ownership.
+
+The audit did not run a dependency advisory scan or inspect remote CI history.
+Plan 027 has live verification. Plan 028 remains discovery-first and unimplemented.
