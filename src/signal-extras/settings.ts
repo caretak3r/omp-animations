@@ -16,6 +16,7 @@ export const SIGNAL_EXTRA_IDS = [
 	"asyncJobHarbor",
 	"goalHeading",
 	"ttftSplit",
+	"tokenThroughput",
 	"memoryBackendTide",
 	"darkroomTitle",
 ] as const;
@@ -38,6 +39,7 @@ export const DEFAULT_SIGNAL_EXTRAS_CONFIG = {
 	asyncJobHarbor: true,
 	goalHeading: false,
 	ttftSplit: true,
+	tokenThroughput: true,
 	memoryBackendTide: true,
 	darkroomTitle: false,
 } satisfies SignalExtrasConfig;

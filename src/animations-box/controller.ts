@@ -25,6 +25,7 @@ import {
 	SUBTLE_GLOSS_HEAD_SCALE,
 } from "../breathing-border";
 import { CacheMeterState, type CacheRequestSample } from "../cache-meter";
+import { calculateTokensPerSecond } from "../host/runtime";
 import type {
 	AfterProviderResponseEvent,
 	AgentEndEvent,
@@ -41,6 +42,7 @@ import type {
 	GoalUpdatedEvent,
 	MessageEndEvent,
 	MessageStartEvent,
+	MessageUpdateEvent,
 	RetryFallbackAppliedEvent,
 	RetryFallbackSucceededEvent,
 	SessionBeforeCompactEvent,
@@ -81,6 +83,7 @@ import {
 	type CollisionSampleId,
 	composeCollisionDiffraction,
 } from "../signal-extras/metric-effects";
+import { TokenThroughputState } from "../signal-extras/token-throughput";
 import { ContextGaugeState } from "./context-gauge";
 import { CORE_ROW_ORDER, CORE_ROWS, type CoreRowDeps } from "./row-registry";
 import type { BoxTheme, SegmentSample } from "./segments";
@@ -200,6 +203,8 @@ export class AnimationsBoxController {
 	#skillReads = new Map<string, string>();
 	#tidepoolState: RateLimitTidepoolState = new RateLimitTidepoolState();
 	#providerHealthState: ProviderHealthState = new ProviderHealthState();
+	#throughputState = new TokenThroughputState();
+	#assistantTimestamp: number | undefined;
 	#breathingBorderState: BreathingBorderState = new BreathingBorderState();
 	#tidepoolPendingHeaders: Readonly<Record<string, string>> | undefined;
 	#temporalEvidenceStore: TemporalEvidenceStore;
@@ -305,6 +310,7 @@ export class AnimationsBoxController {
 
 	#onTick(now: number): void {
 		this.#breathingBorderState.settleIfDone(now);
+		this.#throughputState.advance(now);
 	}
 
 	#getBorderFrame(now: number): AnimationsBoxBorderFrame | undefined {
@@ -420,6 +426,7 @@ export class AnimationsBoxController {
 			},
 			activityRoster,
 			this.#getAsyncJobSnapshot?.() ?? null,
+			this.#throughputState.snapshot(now),
 		);
 		return { required, optional };
 	}
@@ -487,6 +494,8 @@ export class AnimationsBoxController {
 	onMessageStart(event: MessageStartEvent, ctx: Pick<AnimationsBoxContext, "hasUI">): void {
 		if (!ctx.hasUI) return;
 		if (event.message.role === "assistant") {
+			this.#throughputState.reset();
+			this.#assistantTimestamp = event.message.timestamp;
 			const headers = this.#tidepoolPendingHeaders;
 			this.#tidepoolPendingHeaders = undefined;
 			const family = familyForProvider(event.message.provider);
@@ -507,6 +516,26 @@ export class AnimationsBoxController {
 		this.#changed();
 	}
 
+	onMessageUpdate(event: MessageUpdateEvent, ctx: Pick<AnimationsBoxContext, "hasUI">): void {
+		if (
+			!ctx.hasUI ||
+			!this.#extrasConfig.tokenThroughput ||
+			event.message.role !== "assistant" ||
+			this.#assistantTimestamp === undefined ||
+			event.message.timestamp !== this.#assistantTimestamp
+		) {
+			return;
+		}
+		const delta = event.assistantMessageEvent;
+		if (
+			(delta.type === "text_delta" || delta.type === "thinking_delta" || delta.type === "toolcall_delta") &&
+			delta.delta.length > 0
+		) {
+			this.#throughputState.noteDelta(delta.delta.length, this.#scheduler.now());
+			this.requestRender();
+		}
+	}
+
 	onAfterProviderResponse(event: AfterProviderResponseEvent, ctx: Pick<AnimationsBoxContext, "hasUI">): void {
 		if (!ctx.hasUI) return;
 		this.#tidepoolPendingHeaders = event.headers;
@@ -520,6 +549,14 @@ export class AnimationsBoxController {
 		const cacheSample = toCacheRequestSample(event.message);
 		if (cacheSample !== undefined) this.#cacheMeterState.recordUsage(cacheSample, now);
 		if (event.message.role === "assistant") {
+			if (this.#assistantTimestamp !== undefined && event.message.timestamp === this.#assistantTimestamp) {
+				const average =
+					event.message.stopReason === "error"
+						? undefined
+						: (calculateTokensPerSecond([event.message], false, now) ?? undefined);
+				this.#throughputState.finish(now, average, event.message.stopReason === "aborted");
+				this.#assistantTimestamp = undefined;
+			}
 			const sizes = assistantContentSizes(event.message);
 			if (sizes !== undefined) this.#signalState.noteAssistant(sizes.thinking, sizes.acting);
 			this.#signalState.noteAssistantTiming(event.message.ttft, event.message.duration);
@@ -603,6 +640,8 @@ export class AnimationsBoxController {
 
 	onToolExecutionStart(_event: ToolExecutionStartEvent, ctx: Pick<AnimationsBoxContext, "hasUI">): void {
 		if (!ctx.hasUI) return;
+		this.#throughputState.stop(this.#scheduler.now());
+		this.#assistantTimestamp = undefined;
 		this.#changed();
 	}
 
@@ -630,6 +669,8 @@ export class AnimationsBoxController {
 		if (!ctx.hasUI) return;
 		const now = this.#scheduler.now();
 		this.#breathingBorderState.applyAgentEnd(now);
+		this.#throughputState.stop(now);
+		this.#assistantTimestamp = undefined;
 		this.#changed();
 	}
 
@@ -779,6 +820,8 @@ export class AnimationsBoxController {
 		this.#tidepoolPendingHeaders = undefined;
 		this.#tidepoolState = new RateLimitTidepoolState();
 		this.#providerHealthState.reset();
+		this.#throughputState.reset();
+		this.#assistantTimestamp = undefined;
 		this.#contextGaugeState = new ContextGaugeState(this.#config.contextQuota);
 		this.#liveFilesState.reset();
 		this.#skillReads.clear();
@@ -797,6 +840,8 @@ export class AnimationsBoxController {
 		this.#activityUnsubscribe = undefined;
 		this.#activityProbe = undefined;
 		this.#skillReads.clear();
+		this.#throughputState.reset();
+		this.#assistantTimestamp = undefined;
 		this.#temporalEvidenceStore.dispose();
 		this.#temporalEvidenceSnapshot = undefined;
 		if (!this.#mount) return;

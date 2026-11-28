@@ -44,6 +44,7 @@ The signal extra ids are the keys in `SIGNAL_EXTRA_IDS`:
 - `asyncJobHarbor`
 - `goalHeading` (default off)
 - `ttftSplit`
+- `tokenThroughput`
 - `memoryBackendTide`
 - `darkroomTitle` (default off)
 
@@ -59,6 +60,15 @@ It reads `ctx.getContextUsage()` on every render and uses the standard progress 
 The `verify` row shows writes newer than the last successful bash; its absence is silence, not a verification claim.
 `filesLive` starts on `tool_call` and clears on the matching result.
 An idle `○ —` on cache, limits, or files before the first response is not a fault.
+
+`tokenThroughput` is a default-on optional signal row labelled `tokens`.
+Its live `~N tok/s` number is an estimate: `text_delta`, `thinking_delta`, and `toolcall_delta` characters divided by 4.
+It counts visible output, not billed tokens.
+At message end the row shows the provider-reported `avg N tok/s` over the whole response duration, including the first-token wait.
+An aborted response with valid usage shows `partial avg`.
+At `off` or under reduced motion the row is static and labels the last estimate `sample ~N tok/s` — never a live claim.
+In `simple` detail mode the row follows the existing width priorities and can drop at narrow widths.
+Never carry a previous response's average into the current response.
 
 Do not add a second widget for the same signal.
 Do not ease a money figure or a risk figure toward a target.

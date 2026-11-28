@@ -4,6 +4,7 @@ import { buildAgentBonsai, MAX_BONSAI_ROWS } from "../src/agent-bonsai";
 import { type AnimationsBoxContext, AnimationsBoxController } from "../src/animations-box/controller";
 import type { SegmentSample } from "../src/animations-box/segments";
 import { resolveAnimationsBoxConfig } from "../src/animations-box/settings";
+import { TemporalEvidenceStore } from "../src/animations-box/temporal-evidence";
 import {
 	type AnimationsBoxBorderFrame,
 	AnimationsBoxWidget,
@@ -14,6 +15,7 @@ import type { AccentColor } from "../src/appearance";
 import { BREATHING_BORDER_COLORS, EXHALE_DURATION_MS } from "../src/breathing-border";
 import { visibleWidth } from "../src/host/runtime";
 import { AnimationHost, type FrameScheduler, MotionPolicy } from "../src/kit";
+import { buildSignalExtraSegments, DEFAULT_SIGNAL_EXTRAS_CONFIG, SignalExtrasState } from "../src/signal-extras";
 
 // Identity theme so most assertions see plain text instead of ANSI escapes.
 const idTheme = { fg: (_color: string, text: string) => text };
@@ -194,7 +196,7 @@ const UNIFORM_MODEL_BONSAI: AgentBonsaiSnapshot = {
 function makeWidget(opts: {
 	samples: readonly SegmentSample[];
 	optionalSamples?: readonly SegmentSample[];
-	detail?: "simple" | "detailed";
+	detail?: "simple" | "readable" | "detailed";
 	onTick?: (now: number) => void;
 	scheduler?: FrameScheduler;
 	motionSetting?: "off" | "subtle" | "full";
@@ -1088,5 +1090,42 @@ describe("AnimationsBoxWidget — bounded Agent Bonsai height (mg5.4)", () => {
 		const text = rows.join("\n");
 		const nodesWithActivityRow = [1, 2, 3, 4, 5, 6, 7].filter(index => text.includes(`tool-${index}`));
 		expect(nodesWithActivityRow.length).toBeLessThanOrEqual(3);
+	});
+});
+
+describe("AnimationsBoxWidget — token throughput", () => {
+	const throughputRows = buildSignalExtraSegments(
+		new SignalExtrasState().snapshot(),
+		DEFAULT_SIGNAL_EXTRAS_CONFIG,
+		0,
+		new TemporalEvidenceStore({ scope: { root: 0, session: 0 } }).snapshot(0),
+		{ unicode: true, reducedMotion: false },
+		undefined,
+		undefined,
+		{ history: [50, 100, 150, 100], rate: 125, average: undefined, partial: false, active: true },
+	);
+
+	it.each(["simple", "readable", "detailed"] as const)("fits the real optional row in %s mode", detail => {
+		for (const width of [45, 69, 120]) {
+			const widget = makeWidget({ samples: [ACTIVE], optionalSamples: throughputRows, detail });
+			try {
+				const rows = widget.render(width);
+				for (const line of rows) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+				if (detail !== "simple" || width === 120) expect(rows.join("\n")).toContain("~125 tok/s");
+			} finally {
+				widget.dispose();
+			}
+		}
+	});
+
+	it("drops the graph before the numeric label", () => {
+		const widget = makeWidget({ samples: [], optionalSamples: throughputRows, detail: "readable" });
+		try {
+			const text = widget.render(28).join("\n");
+			expect(text).toContain("~125 tok/s");
+			expect(text).not.toContain(throughputRows[0]!.line.spans[0]!.text);
+		} finally {
+			widget.dispose();
+		}
 	});
 });

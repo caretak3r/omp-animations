@@ -215,6 +215,12 @@
 				"default": true,
 				"env": "OMP_ANIMATIONS_TTFT_SPLIT"
 			},
+			"tokenThroughput": {
+				"type": "boolean",
+				"description": "Show estimated live output rate and the finalized provider-reported average.",
+				"default": true,
+				"env": "OMP_ANIMATIONS_TOKEN_THROUGHPUT"
+			},
 			"memoryBackendTide": {
 				"type": "boolean",
 				"description": "Show memory backend state, observed count deltas, and reported recall activity.",

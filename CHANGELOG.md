@@ -18,6 +18,19 @@ All notable changes to `@oh-my-pi/animations` are documented here.
   `theme.hex()`, and `theme.symbols.symbol()`), and bumped dependencies to the
   v19 line (`19.2.1`).
 
+### Added
+- `tokenThroughput` signal extra (default on): a `tokens` row in the Audit
+  Box with an 8-cell throughput sparkline (braille, or ASCII when Unicode is off) and
+  an explicitly estimated live rate (`~N tok/s`). The estimate counts
+  text, thinking, and tool-call delta characters and divides by 4 —
+  visible output, not billed tokens. At message end the row switches to
+  the provider-reported average (`avg N tok/s`, or `partial avg` for an
+  aborted response with valid usage), computed over the whole response
+  duration including the first-token wait. Under `off` or reduced motion
+  the row stays static and labels the last estimate `sample ~N tok/s`
+  instead of claiming live activity. Disable with the `tokenThroughput`
+  setting or `OMP_ANIMATIONS_TOKEN_THROUGHPUT=false`.
+
 ### Changed
 - Agent Bonsai's model chip now sweeps a brighter head side to side across
   its own text while an agent's status is `running`, then settles to the

@@ -1,9 +1,9 @@
 # @oh-my-pi/animations
 
 A truthful terminal telemetry plugin for [oh-my-pi](https://omp.sh). One
-controller mounts one Animations Box below (or above) the editor, plus an
-optional signal sidecar above it — every number sourced from real host
-events, never eased or simulated. Motion stops on a non-TTY terminal, in CI,
+controller mounts one Animations Box below (or above) the editor — every
+number sourced from real host events, never eased or simulated. Motion
+stops on a non-TTY terminal, in CI,
 under `NO_COLOR`, or under render pressure.
 
 ## Demo
@@ -79,9 +79,9 @@ mounts the Animations Box through one controller.
 
 ## Signal extras
 
-The signal sidecar mounts above the editor. Each row renders only while its
-signal has meaningful state — an idle sidecar shows zero rows, not a
-placeholder.
+Signal extras are optional rows in the same Animations Box, below the core
+rows. Each row renders only while its signal has meaningful state — an
+idle signal renders nothing, not a placeholder.
 
 | Signal | Shows | Default |
 | --- | --- | --- |
@@ -99,7 +99,16 @@ placeholder.
 | Async Job Harbor | Running/ready/failed/cancelled background jobs | on |
 | Goal Heading | Goal status and token budget (never the goal text) | off |
 | TTFT Split | Reported time-to-first-token vs. completion time | on |
+| Token Throughput | Estimated live output rate, then the provider-reported final average | on |
 | Memory Backend Tide | Memory backend state and recent recall outcomes | on |
+
+**Token Throughput** estimates the live rate from visible output: text,
+thinking, and tool-call delta characters divided by 4 — an approximation,
+not billed tokens. The final `avg N tok/s` comes from provider usage over
+the whole response duration, including time to first token. Under
+`animations: off` or reduced motion the row is static and labels the last
+estimate `sample ~N tok/s`, never a live claim. In `simple` detail mode
+the row can drop at narrow widths.
 
 **Darkroom Title** projects critical state into the terminal title instead
 of a row; it defaults off.
@@ -160,7 +169,7 @@ omp plugin config list @oh-my-pi/animations
 ## Requirements
 
 - Bun 1.3.14 or later.
-- oh-my-pi 17 or later. The plugin imports agent signals from
+- oh-my-pi 19.x. The plugin imports agent signals from
   `@oh-my-pi/pi-coding-agent`'s internal subpath export, which is not a
   stable contract across oh-my-pi major versions — pin the major version.
 

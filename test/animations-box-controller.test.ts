@@ -40,6 +40,7 @@ import {
 } from "../src/breathing-border";
 import { CacheMeterState } from "../src/cache-meter";
 import { resolveGlyph } from "../src/glyph-presets";
+import type { MessageUpdateEvent } from "../src/host/types";
 import type { FrameScheduler } from "../src/kit";
 
 // Identity theme so most assertions see plain text instead of ANSI escapes.
@@ -1148,5 +1149,157 @@ describe("AnimationsBoxController — breathing border wiring (Decision 2)", () 
 		const row = widget.renderFrame(20)[0];
 		expect(row).toBe(`${BREATHING_BORDER_COLORS.muted}:┌${"─".repeat(18)}┐`); // still idle
 		widget.dispose();
+	});
+});
+
+describe("AnimationsBoxController — token throughput", () => {
+	function setup(motionSetting: "full" | "off" = "full") {
+		const scheduler = manualScheduler();
+		const titles: string[] = [];
+		const { ctx, calls } = recordingContext({ setTitle: title => titles.push(title) });
+		const controller = new AnimationsBoxController({
+			scheduler,
+			initialConfig: resolveAnimationsBoxConfig({}),
+			motionSetting,
+		});
+		controller.mount(ctx);
+		const widget = buildWidget(calls[0]!);
+		const initial = assistantMessageStart().message;
+		if (initial.role !== "assistant") throw new Error("Expected an assistant fixture");
+		const message = { ...initial, timestamp: 1 };
+		controller.onMessageStart({ type: "message_start", message }, ctx);
+		const update = (
+			type: "text_delta" | "thinking_delta" | "toolcall_delta",
+			delta: string,
+			timestamp = message.timestamp,
+		): MessageUpdateEvent => ({
+			type: "message_update",
+			message: { ...message, timestamp },
+			assistantMessageEvent: { type, contentIndex: 0, delta, partial: { ...message, timestamp } },
+		});
+		const frame = () => {
+			if (motionSetting !== "off") widget.onFrame(0);
+			return widget.renderFrame(120).join("\n");
+		};
+		return { controller, ctx, scheduler, widget, message, update, frame, titles };
+	}
+
+	it("counts text, thinking and tool deltas without refreshing the title per chunk", () => {
+		const box = setup();
+		try {
+			expect(box.frame()).not.toContain("tokens");
+			const titlesBefore = box.titles.length;
+			for (const type of ["text_delta", "thinking_delta", "toolcall_delta"] as const) {
+				box.controller.onMessageUpdate(box.update(type, "x".repeat(32)), box.ctx);
+			}
+			expect(box.titles).toHaveLength(titlesBefore);
+			expect(box.frame()).not.toContain("tok/s");
+			box.scheduler.advance(250);
+			expect(box.frame()).toContain("~96 tok/s");
+			box.controller.onMessageStart(userMessageStart(), box.ctx);
+			expect(box.frame()).toContain("~96 tok/s");
+		} finally {
+			box.controller.dispose(box.ctx);
+		}
+	});
+
+	it("ignores hidden, non-assistant, stale and non-delta events", () => {
+		const box = setup();
+		try {
+			const update = box.update("text_delta", "x".repeat(100));
+			box.controller.onMessageUpdate(update, { hasUI: false });
+			box.controller.onMessageUpdate({ ...update, message: userMessageStart().message }, box.ctx);
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100), 0), box.ctx);
+			box.controller.onMessageUpdate(
+				{ ...update, assistantMessageEvent: { type: "text_start", contentIndex: 0, partial: box.message } },
+				box.ctx,
+			);
+			box.scheduler.advance(250);
+			expect(box.frame()).not.toContain("tokens");
+		} finally {
+			box.controller.dispose(box.ctx);
+		}
+	});
+
+	it("expires silence, stops for tools and rejects updates after agent end", () => {
+		const box = setup();
+		try {
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100)), box.ctx);
+			box.scheduler.advance(250);
+			expect(box.frame()).toContain("~100 tok/s");
+			box.scheduler.advance(2_000);
+			expect(box.frame()).not.toContain("tok/s");
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100)), box.ctx);
+			box.controller.onToolExecutionStart(toolExecutionStart("bash"), box.ctx);
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100)), box.ctx);
+			box.scheduler.advance(250);
+			expect(box.frame()).not.toContain("tok/s");
+			box.controller.onMessageStart({ type: "message_start", message: box.message }, box.ctx);
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100)), box.ctx);
+			box.controller.onAgentEnd(agentEnd(), box.ctx);
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100)), box.ctx);
+			box.scheduler.advance(250);
+			expect(box.frame()).not.toContain("tok/s");
+		} finally {
+			box.controller.dispose(box.ctx);
+		}
+	});
+
+	it.each([
+		{ output: 500, duration: 2_000, stopReason: "stop", expected: "avg 250 tok/s" },
+		{ output: 500, duration: 2_000, stopReason: "aborted", expected: "partial avg 250 tok/s" },
+		{ output: 500, duration: 2_000, stopReason: "error", expected: undefined },
+		{ output: 500, duration: 99, stopReason: "stop", expected: undefined },
+		{ output: 500, duration: 0, stopReason: "stop", expected: undefined },
+		{ output: 500, duration: Number.NaN, stopReason: "stop", expected: undefined },
+		{ output: 0, duration: 2_000, stopReason: "stop", expected: undefined },
+		{ output: Number.NaN, duration: 2_000, stopReason: "stop", expected: undefined },
+	] as const)("labels only valid final averages: %j", ({ output, duration, stopReason, expected }) => {
+		const box = setup();
+		try {
+			box.controller.onMessageEnd(
+				{
+					type: "message_end",
+					message: { ...box.message, duration, stopReason, usage: { ...box.message.usage, output } },
+				},
+				box.ctx,
+			);
+			box.controller.onAgentEnd(agentEnd(), box.ctx);
+			if (expected) expect(box.frame()).toContain(expected);
+			else expect(box.frame()).not.toContain("tok/s");
+			box.controller.onMessageStart({ type: "message_start", message: { ...box.message, timestamp: 2 } }, box.ctx);
+			expect(box.frame()).not.toContain("tokens");
+		} finally {
+			box.controller.dispose(box.ctx);
+		}
+	});
+
+	it("rejects old completion and clears evidence on session switch", () => {
+		const box = setup();
+		try {
+			box.controller.onMessageStart({ type: "message_start", message: { ...box.message, timestamp: 2 } }, box.ctx);
+			box.controller.onMessageEnd({ type: "message_end", message: { ...box.message, duration: 2_000 } }, box.ctx);
+			expect(box.frame()).not.toContain("tokens");
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100), 2), box.ctx);
+			box.scheduler.advance(250);
+			expect(box.frame()).toContain("~100 tok/s");
+			box.controller.onSessionSwitch({}, box.ctx);
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100), 2), box.ctx);
+			expect(box.frame()).not.toContain("tokens");
+		} finally {
+			box.controller.dispose(box.ctx);
+		}
+	});
+
+	it("uses a historical sample label without a tick in off mode", () => {
+		const box = setup("off");
+		try {
+			box.controller.onMessageUpdate(box.update("text_delta", "x".repeat(100)), box.ctx);
+			box.scheduler.advance(250);
+			box.controller.onMessageUpdate(box.update("text_delta", "abcd"), box.ctx);
+			expect(box.frame()).toContain("sample ~100 tok/s");
+		} finally {
+			box.controller.dispose(box.ctx);
+		}
 	});
 });

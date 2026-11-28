@@ -541,6 +541,7 @@ function mountAnimationsBox(
 		controller.mount(toAnimationsBoxContext(ctx));
 	});
 	api.on("message_start", (event, ctx) => controller.onMessageStart(event, ctx));
+	api.on("message_update", (event, ctx) => controller.onMessageUpdate(event, ctx));
 	api.on("message_end", (event, ctx) => controller.onMessageEnd(event, ctx));
 	api.on("after_provider_response", (event, ctx) => controller.onAfterProviderResponse(event, ctx));
 	api.on("context", (event, ctx) => controller.onContext(event, toAnimationsBoxContext(ctx)));

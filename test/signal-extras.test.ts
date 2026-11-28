@@ -11,6 +11,7 @@ import {
 	resolveSignalExtrasConfig,
 	SignalExtrasState,
 } from "../src/signal-extras";
+import type { TokenThroughputSnapshot } from "../src/signal-extras/token-throughput";
 
 function renderSignals(state: SignalExtrasState, now = 0, roster?: ActivityRosterSnapshot) {
 	const evidence = new TemporalEvidenceStore({ scope: { root: 0, session: 0 } }).snapshot(now);
@@ -1117,5 +1118,69 @@ describe("Verify Row", () => {
 		state.onTurnEnd(0);
 		expect(state.snapshot().unverifiedWrites).toBe(1);
 		expect(verifyRow(state)).toBeDefined();
+	});
+});
+
+describe("Token throughput row", () => {
+	const live: TokenThroughputSnapshot = {
+		history: [50, 100, 150, 100],
+		rate: 125,
+		average: undefined,
+		partial: false,
+		active: true,
+	};
+	function row(snapshot: TokenThroughputSnapshot | undefined, unicode = true, reducedMotion = false, enabled = true) {
+		return buildSignalExtraSegments(
+			new SignalExtrasState().snapshot(),
+			{ ...DEFAULT_SIGNAL_EXTRAS_CONFIG, tokenThroughput: enabled },
+			0,
+			new TemporalEvidenceStore({ scope: { root: 0, session: 0 } }).snapshot(0),
+			{ unicode, reducedMotion },
+			undefined,
+			undefined,
+			snapshot,
+		).find(sample => sample.id === "tokenThroughput");
+	}
+
+	it("stays absent before evidence or when disabled; stored settings override the environment", () => {
+		expect(row(undefined)).toBeUndefined();
+		expect(row(live, true, false, false)).toBeUndefined();
+		const env = { OMP_ANIMATIONS_TOKEN_THROUGHPUT: "false" };
+		expect(resolveSignalExtrasConfig({}, env).tokenThroughput).toBe(false);
+		expect(resolveSignalExtrasConfig({ tokenThroughput: true }, env).tokenThroughput).toBe(true);
+	});
+
+	it("keeps live facts distinct from off-tier historical samples", () => {
+		const moving = row(live)!;
+		expect(moving.line.spans.map(span => span.text).join(" ")).toContain("~125 tok/s");
+		expect(moving.line.activity).toBe(true);
+		const staticRow = row(live, true, true)!;
+		expect(staticRow.line.spans.map(span => span.text).join(" ")).toContain("sample ~125 tok/s");
+		expect(staticRow.line.activity).toBe(false);
+		expect(staticRow.line.dot).toBe("idle");
+		expect(row({ ...live, history: [], rate: undefined }, true, true)?.line.spans.at(-1)?.text).toBe("sample");
+	});
+
+	it.each([false, true])("labels final and partial averages, partial=%s", partial => {
+		const result = row({ ...live, rate: undefined, average: 250, partial, active: false })!;
+		expect(result.line.spans.at(-1)?.text).toBe(`${partial ? "partial avg" : "avg"} 250 tok/s`);
+		expect(result.line.activity).toBe(false);
+		expect(result.line.spans[0]?.tone).toBe("dim");
+	});
+
+	it("keeps stale history without a current rate claim", () => {
+		const result = row({ ...live, rate: undefined, active: false })!;
+		expect(result.line.spans.at(-1)?.text).toBe("history");
+		expect(result.line.activity).toBe(false);
+		expect(result.line.spans[0]?.tone).toBe("dim");
+	});
+
+	it("preserves eight graph cells and blank missing history in both symbol presets", () => {
+		for (const unicode of [false, true]) {
+			const graph = row({ ...live, history: [50, 100] }, unicode)!.line.spans[0]!.text;
+			expect(visibleWidth(graph)).toBe(8);
+			expect(graph.slice(0, 7)).toBe((unicode ? "\u2800" : " ").repeat(7));
+			if (!unicode) expect(graph).toMatch(/^[ .:#-]{8}$/);
+		}
 	});
 });

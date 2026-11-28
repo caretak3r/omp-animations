@@ -9,11 +9,13 @@ import type {
 import { ageText } from "../duration";
 import type { AsyncJobSnapshot, ThemeColor } from "../host/types";
 import type { LiveFileSnapshot } from "../live-files";
+import { renderSparkline } from "../render-sparkline";
 import { retryFuse } from "./lifecycle-effects";
 import { renderMemoryTide } from "./memory-tide";
 import { quantizeDurationSamples } from "./metric-effects";
 import type { SignalExtraId, SignalExtrasConfig } from "./settings";
 import type { SignalExtrasSnapshot } from "./state";
+import type { TokenThroughputSnapshot } from "./token-throughput";
 
 const ORDER: readonly SignalExtraId[] = [
 	"recurrenceStrip",
@@ -30,6 +32,7 @@ const ORDER: readonly SignalExtraId[] = [
 	"asyncJobHarbor",
 	"goalHeading",
 	"ttftSplit",
+	"tokenThroughput",
 	"memoryBackendTide",
 ];
 
@@ -365,6 +368,7 @@ export function buildSignalExtraSegments(
 	capabilities: { readonly unicode: boolean; readonly reducedMotion: boolean },
 	roster?: ActivityRosterSnapshot,
 	asyncJobSnapshot?: AsyncJobSnapshot | null,
+	throughput?: TokenThroughputSnapshot,
 ): readonly SegmentSample[] {
 	const rows: SegmentSample[] = [];
 	const add = (id: SignalExtraId, row: SegmentSample | undefined): void => {
@@ -639,6 +643,52 @@ export function buildSignalExtraSegments(
 					: [{ key: "duration-history", text: `total ${durationHistory}`, tone: "dim" as const }]),
 				...(timingStage === undefined ? [] : [{ key: "freshness", text: timingStage, tone: "dim" as const }]),
 			]),
+		);
+	}
+
+	if (config.tokenThroughput && throughput !== undefined) {
+		const { history, rate, average, partial, active } = throughput;
+		const samples = Array.from({ length: 16 }, (_, i) => history[i + history.length - 16] ?? 0);
+		const ceiling = Math.max(...history, 0) || 1;
+		let graph = "";
+		if (capabilities.unicode) {
+			graph = renderSparkline(samples, 8, ceiling);
+		} else {
+			for (let i = 0; i < 16; i += 2) {
+				graph += " .:-#"[Math.round((Math.max(samples[i]!, samples[i + 1]!) / ceiling) * 4)];
+			}
+		}
+		let key = "label";
+		let text = active ? (capabilities.reducedMotion ? "sample" : "streaming") : "history";
+		if (average !== undefined) {
+			key = "average";
+			text = `${partial ? "partial avg" : "avg"} ${compactNumber(average)} tok/s`;
+		} else if (active && rate !== undefined) {
+			key = "rate";
+			text = `${capabilities.reducedMotion ? "sample " : ""}~${compactNumber(rate)} tok/s`;
+		}
+		const activity = active && !capabilities.reducedMotion;
+		add(
+			"tokenThroughput",
+			sample(
+				"tokenThroughput",
+				activity ? "live" : "idle",
+				"tokens",
+				"syntaxNumber",
+				[
+					{
+						key: "graph",
+						text: graph,
+						priority: 1,
+						neverTruncate: true,
+						flash: false,
+						tone: active ? undefined : "dim",
+					},
+					{ key, text, priority: 0, flash: false, tone: key === "label" ? "dim" : undefined },
+				],
+				undefined,
+				activity,
+			),
 		);
 	}
 
